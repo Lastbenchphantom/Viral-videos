@@ -1,0 +1,7 @@
+@import "tailwindcss";
+:root{--bg:#fbfbfe;--fg:#1b1740;--card:#ecebf7;--hi:#ffb000}
+.dark{--bg:#14112e;--fg:#f1f0ff;--card:#221e48}
+body{background:var(--bg);color:var(--fg);font-family:'Hind Siliguri',sans-serif}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque','Hind Siliguri',sans-serif;font-weight:800;line-height:1.15}
+input,textarea,select{width:100%;padding:.8rem;border-radius:.5rem;background:var(--card)}
+.btn{display:inline-block;padding:.7rem 1.1rem;border-radius:.5rem;background:var(--hi);color:#1b1740;font-weight:600}

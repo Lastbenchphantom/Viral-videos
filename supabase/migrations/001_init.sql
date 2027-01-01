@@ -1,0 +1,28 @@
+create table profiles(id uuid primary key references auth.users on delete cascade,email text,display_name text,role text not null default 'user' check(role in('user','admin')),created_at timestamptz default now());
+create table categories(id uuid primary key default gen_random_uuid(),name text not null,slug text unique not null,description text,created_at timestamptz default now());
+create table articles(id uuid primary key default gen_random_uuid(),title text not null,slug text unique not null,description text not null,thumbnail_url text not null,category_id uuid references categories on delete set null,author_id uuid references profiles on delete set null,video_embed_url text,seo_title text,seo_description text,status text not null default 'draft' check(status in('draft','published')),is_featured boolean not null default false,view_count bigint not null default 0,published_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());
+create index on articles(status,published_at desc);create index on articles(category_id);create index on articles(view_count desc);
+create table tags(id uuid primary key default gen_random_uuid(),name text not null,slug text unique not null);
+create table article_tags(article_id uuid references articles on delete cascade,tag_id uuid references tags on delete cascade,primary key(article_id,tag_id));
+create table article_views(id bigint generated always as identity primary key,article_id uuid references articles on delete cascade,viewed_at timestamptz default now());
+create table website_settings(id uuid primary key default gen_random_uuid(),setting_key text unique not null,setting_value text);
+create table newsletter_subscribers(id uuid primary key default gen_random_uuid(),email text unique not null,created_at timestamptz default now());
+create function is_admin() returns boolean language sql security definer set search_path=public stable as $$select exists(select 1 from profiles where id=auth.uid() and role='admin')$$;
+create function new_user() returns trigger language plpgsql security definer set search_path=public as $$begin insert into profiles(id,email) values(new.id,new.email);return new;end$$;
+create trigger on_signup after insert on auth.users for each row execute function new_user();
+create function touch() returns trigger language plpgsql as $$begin if new.view_count=old.view_count then new.updated_at=now();end if;return new;end$$;
+create trigger articles_touch before update on articles for each row execute function touch();
+create function add_view(aid uuid) returns void language plpgsql security definer set search_path=public as $$begin update articles set view_count=view_count+1 where id=aid and status='published';if found then insert into article_views(article_id) values(aid);end if;end$$;
+do $$declare t text;begin foreach t in array array['profiles','categories','articles','tags','article_tags','article_views','website_settings','newsletter_subscribers'] loop
+execute format('alter table %I enable row level security',t);
+if t<>'profiles' then execute format('create policy admin_all on %I for all using(is_admin()) with check(is_admin())',t);end if;end loop;end$$;
+create policy read on articles for select using(status='published' and published_at<=now());
+create policy read on categories for select using(true);
+create policy read on tags for select using(true);
+create policy read on article_tags for select using(true);
+create policy ads on website_settings for select using(setting_key like 'ad\_%');
+create policy read on profiles for select using(id=auth.uid() or role='admin');
+revoke select on profiles from anon;grant select(id,display_name,role) on profiles to anon;
+insert into categories(name,slug) select initcap(x),x from unnest(array['entertainment','celebrity','lifestyle','fashion','technology','viral','interesting']) x;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('thumbnails','thumbnails',true,5242880,array['image/jpeg','image/png','image/webp']);
+create policy thumbs_admin on storage.objects for all using(bucket_id='thumbnails' and is_admin()) with check(bucket_id='thumbnails' and is_admin());
