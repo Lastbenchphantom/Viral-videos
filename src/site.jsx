@@ -1,6 +1,6 @@
 import {useEffect,useState,Fragment} from 'react'
 import {Link,Outlet,useNavigate,useParams,useSearchParams,useLocation} from 'react-router-dom'
-import {Moon,Search,Menu} from 'lucide-react'
+import {Search,Menu,MonitorSmartphone,ArrowUpRight} from 'lucide-react'
 import {db,live,embed,ready} from './lib'
 import {AdSlot,smartlink,loadPageAds} from './ads'
 const cats=['entertainment','celebrity','lifestyle','fashion','technology','viral','interesting']
@@ -8,33 +8,33 @@ const legal=['about','contact','privacy','terms','dmca','disclaimer']
 const date=d=>new Date(d).toLocaleDateString('en-GB',{dateStyle:'medium'})
 function useQuery(fn,key){const [s,set]=useState({loading:true})
  useEffect(()=>{let on=true;set({loading:true});fn().then(r=>on&&set(r));return()=>{on=false}},[key]);return s}
-export function Layout(){const nav=useNavigate(),{pathname}=useLocation(),[open,setOpen]=useState(false)
- const [dark,setDark]=useState(()=>localStorage.theme==='dark')
- useEffect(()=>{document.documentElement.classList.toggle('dark',dark);localStorage.theme=dark?'dark':'light'},[dark])
- useEffect(()=>{setOpen(false);scrollTo(0,0)},[pathname])
+export function Layout(){const {pathname}=useLocation(),[open,setOpen]=useState(false)
+ useEffect(()=>{setOpen(false);window.scrollTo({top:0,behavior:'instant'})},[pathname])
  useEffect(loadPageAds,[])
- return <div className="max-w-6xl mx-auto px-4">
- <header className="py-4 flex gap-3 items-center"><button aria-label="Menu" className="md:hidden p-2" onClick={()=>setOpen(!open)}><Menu/></button><Link to="/" className="brand text-3xl mr-auto">Jhalak<span className="text-(--hi)">●</span></Link><Link to="/search" aria-label="Search" className="p-2"><Search/></Link><button aria-label="Toggle theme" className="p-2" onClick={()=>setDark(!dark)}><Moon/></button></header>
- <nav className={`${open?'grid':'hidden'} md:flex flex-wrap gap-4 pb-4 capitalize`}><Link to="/latest">Latest</Link><Link to="/trending">Trending</Link><Link to="/videos">Videos</Link>{cats.map(c=><Link key={c} to={'/category/'+c}>{c}</Link>)}</nav>
- {!ready&&<p className="btn">Add your Supabase keys to .env to load posts.</p>}
- <AdSlot key={pathname} placement="header"/><main><Outlet/></main>
- <footer className="py-10 mt-10 flex flex-wrap gap-4 capitalize text-sm">{legal.map(p=><Link key={p} to={'/'+p}>{p}</Link>)}</footer></div>}
-const Card=({a,big})=><Link to={'/video/'+a.slug} className={big?'grid md:grid-cols-[3fr_2fr] gap-5 items-end':'block'}><img src={a.thumbnail_url} alt={a.title} loading={big?'eager':'lazy'} className="w-full aspect-video object-cover rounded-lg bg-(--card)"/><div><h3 className={big?'text-3xl md:text-5xl':'text-lg mt-2'}>{a.title}</h3>{big&&<p className="line-clamp-3 my-3">{a.description}</p>}<small className="opacity-60">{date(a.published_at)}{a.categories&&', '+a.categories.name}</small></div></Link>
-const Grid=({items=[]})=><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{items.map(a=><Card key={a.id} a={a}/>)}</div>
+ const links=[['Latest','/latest'],['Trending','/trending'],['Videos','/videos'],...cats.map(x=>[x,'/category/'+x])]
+ return <div className="site-shell"><header className="site-header"><div className="header-inner"><button aria-label="Open navigation" aria-expanded={open} className="icon-button md:hidden" onClick={()=>setOpen(!open)}><Menu size={19}/></button><Link to="/" className="brand mr-auto">Jhalak<span className="brand-mark">.</span></Link><nav className="primary-nav">{links.slice(0,4).map(([label,to])=><Link key={to} to={to} className="nav-link" aria-current={pathname===to?'page':undefined}>{label}</Link>)}</nav><Link to="/search" aria-label="Search" className="icon-button"><Search size={18}/></Link><span title="Theme follows your device settings" aria-label="Theme follows your device settings" className="icon-button"><MonitorSmartphone size={17}/></span></div>{open&&<nav className="mobile-nav">{links.map(([label,to])=><Link key={to} to={to} className="nav-link">{label}</Link>)}</nav>}</header>
+ {!ready&&<p className="my-4 rounded-xl bg-(--surface) p-4 text-sm">Connect Supabase to load posts.</p>}
+ <AdSlot key={pathname} placement="header"/><main className="page-main"><Outlet/></main>
+ <footer className="site-footer"><div className="flex flex-wrap items-center justify-between gap-5 mb-5"><Link to="/" className="brand">Jhalak<span className="brand-mark">.</span></Link><p className="text-sm text-muted">Stories, moments and videos worth a look.</p></div><nav className="footer-links">{legal.map(p=><Link key={p} to={'/'+p}>{p}</Link>)}</nav><p className="text-xs text-muted mt-6">© {new Date().getFullYear()} Jhalak. All rights reserved.</p></footer></div>}
+const Card=({a,big})=><Link to={'/video/'+a.slug} className={big?'feature-card':'content-card'}><div className="media"><img src={a.thumbnail_url} alt={a.title} loading={big?'eager':'lazy'}/></div><div className={big?'feature-copy':''}>{big&&<span className="eyebrow">Featured story</span>}<h3 className={big?'':'text-lg'}>{a.title}</h3>{big&&<><p className="text-muted line-clamp-3 mb-5">{a.description}</p><span className="btn">Read the story <ArrowUpRight size={16}/></span></>}<p className="meta">{date(a.published_at)}{a.categories&&' · '+a.categories.name}</p></div></Link>
+const Grid=({items=[]})=><div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{items.map(a=><Card key={a.id} a={a}/>)}</div>
 const q=()=>live('*,categories(name,slug)')
-const Section=({title,sort})=>{const {data}=useQuery(()=>q().order(sort,{ascending:false}).limit(6),sort);return data?.length?<section className="mt-10"><h2 className="text-2xl mb-4">{title}</h2><Grid items={data}/></section>:null}
+const Section=({title,sort})=>{const {data}=useQuery(()=>q().order(sort,{ascending:false}).limit(6),sort);return data?.length?<section className="mt-14"><div className="section-heading"><h2>{title}</h2><Link to="/latest" className="text-sm font-bold text-(--accent)">Explore all ↗</Link></div><Grid items={data}/></section>:null}
 export function Home(){const {data,loading,error}=useQuery(()=>q().order('is_featured',{ascending:false}).order('published_at',{ascending:false}).limit(1),'f')
- useEffect(()=>{document.title='Jhalak: videos worth a look'},[])
- if(loading)return <p>Loading…</p>;if(error)return <p>Posts could not load. Refresh to try again.</p>
- if(!data?.length)return <p>No posts yet. Publish the first one from the admin page.</p>
- return <><Card a={data[0]} big/><AdSlot placement="homepage"/><Section title="Latest videos" sort="published_at"/><Section title="Most popular" sort="view_count"/></>}
-export function List({popular}){const {cat}=useParams(),[sp,setSp]=useSearchParams(),term=(sp.get('q')||'').replace(/[,()%*\\]/g,' ').trim(),[n,setN]=useState(12),isSearch=useLocation().pathname==='/search'
+ useEffect(()=>{document.title='Jhalak — stories and videos worth a look'},[])
+ if(loading)return <div className="empty-state">Loading stories…</div>;if(error)return <div className="empty-state"><h2>We hit a small snag</h2><p className="text-muted">Stories could not load. Please refresh and try again.</p></div>
+ if(!data?.length)return <><section className="rounded-[28px] bg-(--surface) p-8 md:p-12"><span className="eyebrow">Welcome to Jhalak</span><h1 className="text-4xl md:text-6xl max-w-2xl mt-3 mb-4">The internet is full of moments. <span className="text-(--accent)">Catch the good ones.</span></h1><p className="text-muted max-w-xl mb-7">Discover the latest viral clips, entertainment stories and moments people are talking about.</p><Link to="/videos" className="btn">Explore videos <ArrowUpRight size={17}/></Link></section><Section title="Latest stories" sort="published_at"/><section className="mt-14"><div className="section-heading"><h2>Watch something good</h2><Link to="/videos" className="text-sm font-bold text-(--accent)">Browse videos ↗</Link></div><p className="text-muted">Fresh videos are coming soon. Check back for new clips.</p></section></>
+ return <><Card a={data[0]} big/><AdSlot placement="homepage"/><Section title="Latest stories" sort="published_at"/><Section title="Most popular" sort="view_count"/><section className="mt-14 rounded-[26px] bg-(--surface) p-7 md:p-10 flex flex-wrap items-center justify-between gap-5"><div><span className="eyebrow">Keep watching</span><h2 className="text-3xl mt-2">Find your next favourite video.</h2><p className="text-muted mt-2">Explore the latest clips in one place.</p></div><Link to="/videos" className="btn">Explore videos <ArrowUpRight size={17}/></Link></section></>}
+export function List({popular}){const {cat}=useParams(),[sp,setSp]=useSearchParams(),term=(sp.get('q')||'').replace(/[,()%*\\\\]/g,' ').trim(),[n,setN]=useState(12),isSearch=useLocation().pathname==='/search'
  const {data,loading}=useQuery(async()=>{let r=live(cat?'*,categories!inner(name,slug)':'*,categories(name,slug)')
   if(cat)r=r.eq('categories.slug',cat)
-  if(term){const {data:c}=await db.from('categories').select('id').ilike('name',`%${term}%`);r=r.or(`title.ilike.%${term}%,description.ilike.%${term}%`+(c?.length?`,category_id.in.(${c.map(x=>x.id)})`:''))}
+  if(term){const {data:c}=await db.from('categories').select('id').ilike('name',`%${term}%`);r=r.or(`title.ilike.%${term}%,description.ilike.%${term}%`+(c?.length?`,category_id.in.(${c.map(x=>x.id).join(',')})`:''))}
   return r.order(popular?'view_count':'published_at',{ascending:false}).limit(n)},[cat,term,n,popular].join())
- return <><h1 className="text-3xl mb-4 capitalize">{cat||(isSearch?'Search':popular?'Trending':'Latest')}</h1>{isSearch&&<input aria-label="Search posts" placeholder="Search posts" className="mb-6" value={sp.get('q')||''} onChange={e=>setSp({q:e.target.value},{replace:true})}/>}
- <Grid items={data}/>{!loading&&!data?.length&&<p>No posts found.</p>}{data?.length===n&&<button className="btn mt-6" onClick={()=>setN(n+12)}>Load more</button>}</>}
+ const heading=cat|| (isSearch?'Search results':popular?'Trending now':'Latest stories')
+ return <section><div className="section-heading"><div><span className="eyebrow">Discover</span><h1 className="text-4xl mt-2 capitalize">{heading}</h1></div>{isSearch&&<div className="search-field"><Search size={17}/><input aria-label="Search posts" placeholder="Search stories…" value={sp.get('q')||''} onChange={e=>setSp({q:e.target.value},{replace:true})}/></div>}</div>
+ {loading?<p className="text-muted py-8">Finding stories…</p>:<Grid items={data||[]}/>}
+ {!loading&&!data?.length&&<div className="empty-state mt-5"><h2>No stories found</h2><p className="text-muted">Try another search or explore the latest posts.</p><Link to="/latest" className="btn mt-4">See latest stories</Link></div>}
+ {data?.length===n&&<button className="btn mt-8" onClick={()=>setN(n+12)}>Load more stories</button>}</section>}
 const rich=t=>t.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/).map((p,i)=>{const l=p.match(/^\[(.+)\]\((.+)\)$/);return l?<a key={i} href={l[2]} rel="nofollow noopener" target="_blank" className="underline">{l[1]}</a>:p.startsWith('**')&&p.endsWith('**')?<b key={i}>{p.slice(2,-2)}</b>:p})
 export function Article(){const {slug}=useParams()
  const {data:a,loading}=useQuery(async()=>{const r=await live('*,categories(name,slug),profiles(display_name)').eq('slug',slug).maybeSingle();if(!r.data)return r
