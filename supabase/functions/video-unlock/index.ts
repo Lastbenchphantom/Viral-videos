@@ -15,9 +15,22 @@ Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not all
  if(b.action==="complete"){if(typeof b.sessionId!=="string")return json({error:"Invalid session."},400);
  const rows=await sb("/rest/v1/rpc/complete_video_unlock",{method:"POST",body:JSON.stringify({session_uuid:b.sessionId})});
  if(!rows?.[0]?.storage_path)return json({error:"Unlock session invalid or expired."},403);
- const path=rows[0].storage_path.split("/").map(encodeURIComponent).join("/");
- const signed=await sb("/storage/v1/object/sign/video-files/"+path,{method:"POST",body:JSON.stringify({expiresIn:600})});
- const p=signed?.signedURL||signed?.signedUrl;if(!p)return json({error:"Could not prepare video."},502);
- return json({videoUrl:new URL(p,base).href});}
+ const storagePath=rows[0].storage_path.split("/").map(encodeURIComponent).join("/");
+ const signed=await sb("/storage/v1/object/sign/video-files/"+storagePath,{method:"POST",body:JSON.stringify({expiresIn:600})});
+ const signedPath=signed?.signedURL||signed?.signedUrl;if(!signedPath)return json({error:"Could not prepare video."},502);
+ // Storage returns a path relative to its own /storage/v1 base (for example,
+ // /object/sign/...). Resolving that against the project root drops /storage/v1
+ // and produces a URL that cannot serve the private video.
+ let videoUrl;
+ if(/^https?:\/\//i.test(signedPath)){
+  const absolute=new URL(signedPath);
+  if(absolute.origin!==new URL(base).origin)return json({error:"Storage returned an invalid video URL."},502);
+  videoUrl=absolute.href;
+ }else{
+  const relative=signedPath.replace(/^\/+/, "");
+  const storageUrlPath=relative.startsWith("storage/v1/")?"/"+relative:"/storage/v1/"+relative;
+  videoUrl=new URL(storageUrlPath,base).href;
+ }
+ return json({videoUrl});}
  return json({error:"Unsupported action."},400);
  }catch(e){const m=String(e?.message||"Request failed.");const status=m.includes("UNLOCK_NOT_READY")?403:m.includes("VIDEO_UNAVAILABLE")?404:500;return json({error:status===500?"Video service is temporarily unavailable.":m},status);}});
