@@ -16,12 +16,15 @@ alter table public.videos enable row level security;
 create policy videos_admin_all on public.videos for all using (public.is_admin()) with check (public.is_admin());
 create policy videos_public_read on public.videos for select using (status='published' and published_at is not null and published_at<=now());
 
-create view public.public_videos with (security_invoker=true) as
+create view public.public_videos as
 select v.id,v.title,v.slug,v.description,v.thumbnail_url,v.published_at,v.created_at,
        c.name as category_name,c.slug as category_slug
 from public.videos v left join public.categories c on c.id=v.category_id
 where v.status='published' and v.published_at is not null and v.published_at<=now();
 grant select on public.public_videos to anon,authenticated;
+-- Keep sensitive storage paths and per-video ad links out of the anonymous REST table API.
+revoke all on public.videos from anon;
+grant select,insert,update,delete on public.videos to authenticated;
 
 create table public.video_unlock_sessions (
  id uuid primary key default gen_random_uuid(),
