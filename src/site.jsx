@@ -15,7 +15,7 @@ export function Layout(){const nav=useNavigate(),{pathname}=useLocation(),[open,
  useEffect(loadPageAds,[])
  return <div className="max-w-6xl mx-auto px-4">
  <header className="py-4 flex gap-3 items-center"><button aria-label="Menu" className="md:hidden p-2" onClick={()=>setOpen(!open)}><Menu/></button><Link to="/" className="brand text-3xl mr-auto">Jhalak<span className="text-(--hi)">●</span></Link><Link to="/search" aria-label="Search" className="p-2"><Search/></Link><button aria-label="Toggle theme" className="p-2" onClick={()=>setDark(!dark)}><Moon/></button></header>
- <nav className={`${open?'grid':'hidden'} md:flex flex-wrap gap-4 pb-4 capitalize`}><Link to="/latest">Latest</Link><Link to="/trending">Trending</Link>{cats.map(c=><Link key={c} to={'/category/'+c}>{c}</Link>)}</nav>
+ <nav className={`${open?'grid':'hidden'} md:flex flex-wrap gap-4 pb-4 capitalize`}><Link to="/latest">Latest</Link><Link to="/trending">Trending</Link><Link to="/videos">Videos</Link>{cats.map(c=><Link key={c} to={'/category/'+c}>{c}</Link>)}</nav>
  {!ready&&<p className="btn">Add your Supabase keys to .env to load posts.</p>}
  <AdSlot key={pathname} placement="header"/><main><Outlet/></main>
  <footer className="py-10 mt-10 flex flex-wrap gap-4 capitalize text-sm">{legal.map(p=><Link key={p} to={'/'+p}>{p}</Link>)}</footer></div>}
