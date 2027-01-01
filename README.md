@@ -4,13 +4,13 @@
 1. Supabase: create a project. In SQL Editor run `supabase/migrations/001_init.sql` and then `supabase/migrations/002_video_streaming.sql`. Optionally run `supabase/seed_demo.sql`.
 2. Authentication: turn off public sign-ups, add your admin user, then run `update profiles set role='admin', display_name='Your name' where email='you@example.com';`
 3. Cloudflare Pages: connect this repository, branch `main`, build `npm run build`, output `dist`.
-4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build environment variables. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as server-side Pages variables. Never expose the service role key in client code.
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build environment variables. The video unlock service runs as a Supabase Edge Function and uses Supabase's server-side service-role environment; do not place a service-role key in Cloudflare or browser variables.
 5. Pushes to main deploy automatically. Add your custom domain and HTTPS.
 
 ## Video feature
-Run migration `002_video_streaming.sql` after migration 001. It creates a separate videos table, a public metadata-only view, private `video-files` storage bucket, admin-only media policies and server-timed unlock RPCs. Existing public `thumbnails` bucket is reused.
+Migration `002_video_streaming.sql` creates a separate videos table, a public metadata-only view, private `video-files` storage bucket, admin-only media policies and server-timed unlock RPCs. Existing public `thumbnails` bucket is reused.
 
-In Cloudflare Pages > Settings > Variables and Secrets, configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for production and preview environments as appropriate, then redeploy. Keep the service-role key secret and never set it as a VITE variable.
+The `video-unlock` Supabase Edge Function is deployed with JWT verification enabled. Cloudflare Pages routes `/api/video-unlock` to that function using the existing public Supabase key. The Edge Function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable; no service-role key is exposed to the browser or stored in Cloudflare.
 
 Admin: sign in at `/admin`, select Videos, upload a thumbnail and MP4/WebM/OGG file (maximum 500 MB), enter an individual HTTP(S) Adsterra Smart Link and publish. Public pages are `/videos` and `/watch/:slug`.
 
