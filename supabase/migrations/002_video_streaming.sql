@@ -16,7 +16,7 @@ alter table public.videos enable row level security;
 create policy videos_admin_all on public.videos for all using (public.is_admin()) with check (public.is_admin());
 create policy videos_public_read on public.videos for select using (status='published' and published_at is not null and published_at<=now());
 
-create view public.public_videos as
+create view public.public_videos with (security_invoker=true) as
 select v.id,v.title,v.slug,v.description,v.thumbnail_url,v.published_at,v.created_at,
        c.name as category_name,c.slug as category_slug
 from public.videos v left join public.categories c on c.id=v.category_id
@@ -24,6 +24,7 @@ where v.status='published' and v.published_at is not null and v.published_at<=no
 grant select on public.public_videos to anon,authenticated;
 -- Keep sensitive storage paths and per-video ad links out of the anonymous REST table API.
 revoke all on public.videos from anon;
+grant select (id,title,slug,description,thumbnail_url,category_id,status,published_at,created_at) on public.videos to anon;
 grant select,insert,update,delete on public.videos to authenticated;
 
 create table public.video_unlock_sessions (
@@ -68,9 +69,9 @@ begin
  update public.video_unlock_sessions set completed_at=coalesce(completed_at,now()) where id=session_uuid;
  return query select p;
 end $$;
-revoke all on function public.start_video_unlock(uuid) from public;
-revoke all on function public.cancel_video_unlock(uuid) from public;
-revoke all on function public.complete_video_unlock(uuid) from public;
+revoke all on function public.start_video_unlock(uuid) from public,anon,authenticated;
+revoke all on function public.cancel_video_unlock(uuid) from public,anon,authenticated;
+revoke all on function public.complete_video_unlock(uuid) from public,anon,authenticated;
 grant execute on function public.start_video_unlock(uuid) to service_role;
 grant execute on function public.cancel_video_unlock(uuid) to service_role;
 grant execute on function public.complete_video_unlock(uuid) to service_role;
