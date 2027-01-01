@@ -1,27 +1,25 @@
-import {useEffect,useState} from 'react'
-import {db} from './lib'
+import {useState} from 'react'
 const H='https://carwheelcn.com'
-const banner=(key,width,height)=>({width,height,code:`<script>atOptions={key:'${key}',format:'iframe',height:${height},width:${width},params:{}}</script><script data-cfasync="false" src="${H}/22/${key}"></script>`})
-const id='d3dcd56ec168ea105a47b1332ce90e9b'
-const native={width:'100%',height:340,code:`<script async data-cfasync="false" src="${H}/21/${id}"></script><div id="container-${id}"></div>`}
-const b320=banner('30db18ca4b05766d4198c9897b3de160',320,50),b300=banner('a1430053ad052807428df56fad7698fb',300,250)
+// A different origin from the site, so ad code cannot read the admin login. Deployed from the "ads" branch.
+const AD_PAGE='https://ads.jhalak-5y8.pages.dev/ad.html'
+const unit=(name,width,height)=>({name,width,height})
+const native=unit('native','100%',340),b320=unit('320x50',320,50),b300=unit('300x250',300,250)
 // [phone, wider screens]
 const slots={
- header:[b320,banner('b27f60afc128a1e3ef77def0157ea94a',728,90)],
+ header:[b320,unit('728x90',728,90)],
  homepage:[native,native],
- 'below-title':[b320,banner('96ebb00bd4acd6102b26f98bc5437ac9',468,60)],
+ 'below-title':[b320,unit('468x60',468,60)],
  'below-video':[b300,b300],'article-middle':[b300,b300],
  'below-description':[native,native],
- 'sidebar-tall':[null,banner('5f6da78fb7e26107fc9421b91e1cbe1b',160,600)],
- 'sidebar-short':[null,banner('e10f54f71ff2936c5efb8ebacd0567af',160,300)]}
+ 'sidebar-tall':[null,unit('160x600',160,600)],
+ 'sidebar-short':[null,unit('160x300',160,300)]}
 export const smartlink='https://apiguinee.org/4/d1b8cb4d9a7db95a015d73b4b29ed543'
 export function AdSlot({placement}){
- const [wide]=useState(()=>matchMedia(placement.startsWith('sidebar')?'(min-width:1024px)':'(min-width:768px)').matches),[custom,setCustom]=useState()
- useEffect(()=>{db.from('website_settings').select('setting_value').eq('setting_key','ad_'+placement).maybeSingle().then(r=>setCustom(r.data?.setting_value))},[placement])
+ const [wide]=useState(()=>matchMedia(placement.startsWith('sidebar')?'(min-width:1024px)':'(min-width:768px)').matches)
  const ad=slots[placement]?.[wide?1:0]
  if(!ad)return null
- // Sandboxed without same-origin: ad code cannot read this site's storage or redirect the page
- return <aside className="my-6 text-center"><small className="block opacity-60">Advertisement</small><iframe title="Advertisement" scrolling="no" className="mx-auto max-w-full border-0" width={ad.width} height={ad.height} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcDoc={`<body style="margin:0">${custom||ad.code}</body>`}/></aside>}
+ // No top-navigation permission, so a banner cannot redirect the page
+ return <aside className="my-6 text-center"><small className="block opacity-60">Advertisement</small><iframe title="Advertisement" scrolling="no" className="mx-auto max-w-full border-0" width={ad.width} height={ad.height} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src={`${AD_PAGE}?u=${ad.name}`}/></aside>}
 // Social Bar and Popunder run on the page itself, so they are skipped for a signed-in admin
 export function loadPageAds(){
  if(window.pageAds||Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))return

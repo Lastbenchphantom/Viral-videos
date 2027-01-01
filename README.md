@@ -11,7 +11,7 @@
 Local: `cp .env.example .env && npm install && npm run dev`. CLI deploy: `npx wrangler pages deploy dist`.
 
 ## Ads
-Adsterra units are in `src/ads.jsx`. A `website_settings` row named `ad_<placement>` overrides the code for that slot.
+Adsterra banner keys are in `public/ad.html`, served from the `ads` branch. After changing them, run `git push origin main:ads`.
 
 ## Not built yet
 Bengali interface, tags UI, ad and category screens in admin, sidebar and mobile-only ad slots, analytics (GA4, Cloudflare), upload percentage, newsletter, logo artwork, automated tests, full legal text.

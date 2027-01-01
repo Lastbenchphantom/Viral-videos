@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="UTF-8"><meta name="robots" content="noindex"><style>body{margin:0;text-align:center}</style></head><body><script>
+// Loaded in an iframe from a separate subdomain. Only the units listed here can run.
+var H='https://carwheelcn.com',units={
+'320x50':['30db18ca4b05766d4198c9897b3de160',320,50],'728x90':['b27f60afc128a1e3ef77def0157ea94a',728,90],
+'468x60':['96ebb00bd4acd6102b26f98bc5437ac9',468,60],'300x250':['a1430053ad052807428df56fad7698fb',300,250],
+'160x600':['5f6da78fb7e26107fc9421b91e1cbe1b',160,600],'160x300':['e10f54f71ff2936c5efb8ebacd0567af',160,300]}
+var n=new URLSearchParams(location.search).get('u'),u=units[n]
+if(u){window.atOptions={key:u[0],format:'iframe',height:u[2],width:u[1],params:{}};document.write('<script data-cfasync="false" src="'+H+'/22/'+u[0]+'"><\/script>')}
+else if(n==='native'){var id='d3dcd56ec168ea105a47b1332ce90e9b';document.write('<div id="container-'+id+'"></div><script async data-cfasync="false" src="'+H+'/21/'+id+'"><\/script>')}
+</script></body></html>
