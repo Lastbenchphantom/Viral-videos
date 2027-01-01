@@ -9,7 +9,7 @@ const date=d=>new Date(d).toLocaleDateString('en-GB',{dateStyle:'medium'})
 function useQuery(fn,key){const [s,set]=useState({loading:true})
  useEffect(()=>{let on=true;set({loading:true});fn().then(r=>on&&set(r));return()=>{on=false}},[key]);return s}
 export function Layout(){const {pathname}=useLocation(),[open,setOpen]=useState(false)
- useEffect(()=>{setOpen(false);window.scrollTo({top:0,behavior:'instant'})},[pathname])
+ useEffect(()=>{setOpen(false);window.scrollTo({top:0,behavior:'auto'})},[pathname])
  useEffect(loadPageAds,[])
  const links=[['Latest','/latest'],['Trending','/trending'],['Videos','/videos'],...cats.map(x=>[x,'/category/'+x])]
  return <div className="site-shell"><header className="site-header"><div className="header-inner"><button aria-label="Open navigation" aria-expanded={open} className="icon-button md:hidden" onClick={()=>setOpen(!open)}><Menu size={19}/></button><Link to="/" className="brand mr-auto">Jhalak<span className="brand-mark">.</span></Link><nav className="primary-nav">{links.slice(0,4).map(([label,to])=><Link key={to} to={to} className="nav-link" aria-current={pathname===to?'page':undefined}>{label}</Link>)}</nav><Link to="/search" aria-label="Search" className="icon-button"><Search size={18}/></Link><span title="Theme follows your device settings" aria-label="Theme follows your device settings" className="icon-button"><MonitorSmartphone size={17}/></span></div>{open&&<nav className="mobile-nav">{links.map(([label,to])=><Link key={to} to={to} className="nav-link">{label}</Link>)}</nav>}</header>
