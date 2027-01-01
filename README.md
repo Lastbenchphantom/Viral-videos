@@ -11,7 +11,7 @@
 Local: `cp .env.example .env && npm install && npm run dev`. CLI deploy: `npx wrangler pages deploy dist`.
 
 ## Ads
-Add rows to `website_settings`: key `ad_header`, `ad_homepage`, `ad_below-title`, `ad_below-video`, `ad_article-middle` or `ad_below-description`; value is the Adsterra banner code. Ads run in a sandbox that blocks forced redirects. Check that your ad units fill.
+Adsterra units are in `src/ads.jsx`. A `website_settings` row named `ad_<placement>` overrides the code for that slot.
 
 ## Not built yet
 Bengali interface, tags UI, ad and category screens in admin, sidebar and mobile-only ad slots, analytics (GA4, Cloudflare), upload percentage, newsletter, logo artwork, automated tests, full legal text.
