@@ -1,4 +1,0 @@
-import {getArticles,getVideos} from './lib/supabase'
-import {getRuntimeEnv} from './lib/runtime-env'
-export const dynamic='force-dynamic'
-export default async function sitemap(){const env=await getRuntimeEnv(),base=env.NEXT_PUBLIC_SITE_URL||'https://localhost:3000';let articles=[],videos=[];try{[articles,videos]=await Promise.all([getArticles({limit:500}),getVideos()])}catch{}const fixed=['','latest','trending','videos','about','contact','privacy','terms','dmca','disclaimer'].map(path=>({url:base+(path?'/'+path:''),changeFrequency:'daily',priority:path===''?1:.6}));return [...fixed,...articles.map(a=>({url:base+'/video/'+a.slug,lastModified:a.updated_at||a.published_at,changeFrequency:'weekly',priority:.7})),...videos.map(v=>({url:base+'/watch/'+v.slug,lastModified:v.published_at,changeFrequency:'weekly',priority:.8}))]}
