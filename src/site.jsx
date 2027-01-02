@@ -3,6 +3,7 @@ import {Link,Outlet,useNavigate,useParams,useSearchParams,useLocation} from 'rea
 import {Search,Menu,MonitorSmartphone,ArrowUpRight} from 'lucide-react'
 import {db,live,embed,ready} from './lib'
 import {AdSlot,smartlink,loadPageAds} from './ads'
+import {applySeo,applySiteSeo} from './seo'
 const cats=['entertainment','celebrity','lifestyle','fashion','technology','viral','interesting']
 const legal=['about','contact','privacy','terms','dmca','disclaimer']
 const date=d=>new Date(d).toLocaleDateString('en-GB',{dateStyle:'medium'})
@@ -21,7 +22,7 @@ const Grid=({items=[]})=><div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:
 const q=()=>live('*,categories(name,slug)')
 const Section=({title,sort})=>{const {data}=useQuery(()=>q().order(sort,{ascending:false}).limit(6),sort);return data?.length?<section className="mt-14"><div className="section-heading"><h2>{title}</h2><Link to="/latest" className="text-sm font-bold text-(--accent)">Explore all ↗</Link></div><Grid items={data}/></section>:null}
 export function Home(){const {data,loading,error}=useQuery(()=>q().order('is_featured',{ascending:false}).order('published_at',{ascending:false}).limit(1),'f')
- useEffect(()=>{document.title='Jhalak — stories and videos worth a look'},[])
+ useEffect(()=>{applySiteSeo()},[])
  if(loading)return <div className="empty-state">Loading stories…</div>;if(error)return <div className="empty-state"><h2>We hit a small snag</h2><p className="text-muted">Stories could not load. Please refresh and try again.</p></div>
  if(!data?.length)return <><section className="rounded-[28px] bg-(--surface) p-8 md:p-12"><span className="eyebrow">Welcome to Jhalak</span><h1 className="text-4xl md:text-6xl max-w-2xl mt-3 mb-4">The internet is full of moments. <span className="text-(--accent)">Catch the good ones.</span></h1><p className="text-muted max-w-xl mb-7">Discover the latest viral clips, entertainment stories and moments people are talking about.</p><Link to="/videos" className="btn">Explore videos <ArrowUpRight size={17}/></Link></section><Section title="Latest stories" sort="published_at"/><section className="mt-14"><div className="section-heading"><h2>Watch something good</h2><Link to="/videos" className="text-sm font-bold text-(--accent)">Browse videos ↗</Link></div><p className="text-muted">Fresh videos are coming soon. Check back for new clips.</p></section></>
  return <><Card a={data[0]} big/><AdSlot placement="homepage"/><Section title="Latest stories" sort="published_at"/><Section title="Most popular" sort="view_count"/><section className="mt-14 rounded-[26px] bg-(--surface) p-7 md:p-10 flex flex-wrap items-center justify-between gap-5"><div><span className="eyebrow">Keep watching</span><h2 className="text-3xl mt-2">Find your next favourite video.</h2><p className="text-muted mt-2">Explore the latest clips in one place.</p></div><Link to="/videos" className="btn">Explore videos <ArrowUpRight size={17}/></Link></section></>}
@@ -39,10 +40,10 @@ const rich=t=>t.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*)/).map((p
 export function Article(){const {slug}=useParams()
  const {data:a,loading}=useQuery(async()=>{const r=await live('*,categories(name,slug),profiles(display_name)').eq('slug',slug).maybeSingle();if(!r.data)return r
   const d=r.data,near=(op,asc)=>live('slug,title')[op]('published_at',d.published_at).order('published_at',{ascending:asc}).limit(1)
-  let rel=live('*').neq('id',d.id).limit(3);if(d.category_id)rel=rel.eq('category_id',d.category_id)
+  let rel=live('*').neq('id',d.id).limit(5);if(d.category_id)rel=rel.eq('category_id',d.category_id)
   const [p,nx,re]=await Promise.all([near('lt',false),near('gt',true),rel]);db.rpc('add_view',{aid:d.id}).then()
   return {data:{...d,prev:p.data?.[0],next:nx.data?.[0],related:re.data}}},slug)
- useEffect(()=>{if(a)document.title=a.seo_title||a.title},[a])
+ useEffect(()=>{if(a)applySeo({title:(a.seo_title||a.title)+' | Jhalak',description:a.seo_description||a.description.slice(0,160),image:a.thumbnail_url,url:location.origin+'/video/'+a.slug,type:'article',publishedAt:a.published_at,modifiedAt:a.updated_at,author:a.profiles?.display_name,category:a.categories?.name})},[a])
  if(loading)return <p>Loading…</p>;if(!a)return <p>This post is not available. <Link to="/latest" className="underline">See latest posts</Link></p>
  const v=embed(a.video_embed_url),paras=a.description.split(/\n\s*\n/)
  return <div key={a.id} className="lg:flex lg:gap-8 justify-center"><article className="max-w-3xl mx-auto lg:mx-0 min-w-0 flex-1"><nav className="text-sm mb-3"><Link to="/">Home</Link> / {a.categories?<Link to={'/category/'+a.categories.slug}>{a.categories.name}</Link>:'Video'}</nav>
