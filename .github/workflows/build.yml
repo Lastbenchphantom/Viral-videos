@@ -1,7 +1,7 @@
 name: Build
 on:
   push:
-    branches: [main, feature/video-streaming-ad-gate]
+    branches: [main, feature/video-streaming-ad-gate, feature/jhalak-monetization-upgrade]
   pull_request:
     branches: [main]
 jobs:
