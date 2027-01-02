@@ -1,7 +1,7 @@
 name: Build
 on:
   push:
-    branches: [main, feature/video-streaming-ad-gate]
+    branches: [main, feature/video-streaming-ad-gate, feature/jhalak-monetization-upgrade]
   pull_request:
     branches: [main]
 jobs:
@@ -11,7 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Check Cloudflare Pages Function syntax
+        run: node --check functions/api/adsterra-stats.js && node --check functions/api/geo.js && node --check functions/sitemap.xml.js

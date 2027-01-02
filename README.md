@@ -21,3 +21,7 @@ Existing Adsterra banner keys remain in `public/ad.html`, served from the `ads` 
 
 ## Local development
 `cp .env.example .env && npm install && npm run dev`.
+
+## Monetization and discovery upgrade
+
+See [docs/MONETIZATION_UPGRADE.md](docs/MONETIZATION_UPGRADE.md) for the optional additive migration, Adsterra Publisher API secret setup, CMS configuration, analytics definitions, limitations and rollback guidance. The feature branch preserves the current React + Vite architecture and existing public URLs; it does not perform the previously discussed Next.js migration.

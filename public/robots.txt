@@ -1,2 +1,6 @@
 User-agent: *
 Disallow: /admin
+Disallow: /admin/
+Allow: /
+
+Sitemap: https://jhalak-5y8.pages.dev/sitemap.xml
