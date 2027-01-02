@@ -160,5 +160,10 @@ revoke all on function public.record_ad_experiment_event(uuid,text,text) from pu
 grant execute on function public.record_ad_experiment_event(uuid,text,text) to anon,authenticated;
 
 insert into public.website_settings(setting_key,setting_value)
-values('ad_global_enabled','true')
+values
+ ('ad_global_enabled','true'),
+ ('ad_global_max_per_page','3'),
+ ('ad_global_max_per_session','12'),
+ ('ad_mobile_max_per_session','8'),
+ ('ad_global_min_interval_seconds','20')
 on conflict(setting_key) do nothing;
