@@ -1,0 +1,6 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+test('public app uses Next.js and keeps the CMS in its own Vite package',async()=>{const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));const admin=JSON.parse(await readFile(new URL('../admin/package.json',import.meta.url),'utf8'));assert.match(pkg.dependencies.next,/^\^16\./);assert.equal(admin.scripts.build,'vite build');assert.ok(admin.devDependencies.vite)})
+test('video unlock route forwards only the existing supported actions to Supabase',async()=>{const source=await readFile(new URL('../app/api/video-unlock/route.js',import.meta.url),'utf8');for(const action of ['start','cancel','complete'])assert.ok(source.includes("'"+action+"'"));assert.ok(source.includes('/functions/v1/video-unlock'));assert.ok(source.includes('export async function POST'))})
+test('public content routes include articles, videos, and watch pages',async()=>{for(const path of ['../app/video/[slug]/page.jsx','../app/videos/page.jsx','../app/watch/[slug]/page.jsx']){const source=await readFile(new URL(path,import.meta.url),'utf8');assert.ok(source.includes('export default'))}})

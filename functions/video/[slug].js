@@ -1,7 +1,0 @@
-// Puts meta tags in the HTML so Facebook and other crawlers see them without running JavaScript
-export async function onRequest({env,request,params,next}){const page=await next(),k=env.VITE_SUPABASE_ANON_KEY
- let a;try{const r=await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/articles?slug=eq.${encodeURIComponent(decodeURIComponent(params.slug))}&status=eq.published&select=*`,{headers:{apikey:k,Authorization:`Bearer ${k}`}});a=(await r.json())[0]}catch{}
- if(!a)return page
- const e=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),u=request.url.split('?')[0],t=a.seo_title||a.title,d=a.seo_description||a.description.slice(0,155)
- const ld=JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:a.title,image:a.thumbnail_url,datePublished:a.published_at,dateModified:a.updated_at}).replace(/</g,'\\u003c')
- return new HTMLRewriter().on('title',{element:x=>{x.setInnerContent(t)}}).on('meta[name=description]',{element:x=>{x.remove()}}).on('head',{element:x=>{x.append(`<meta name="description" content="${e(d)}"><link rel="canonical" href="${e(u)}"><meta property="og:type" content="article"><meta property="og:title" content="${e(t)}"><meta property="og:description" content="${e(d)}"><meta property="og:image" content="${e(a.thumbnail_url)}"><meta property="og:url" content="${e(u)}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${ld}</script>`,{html:true})}}).transform(page)}
