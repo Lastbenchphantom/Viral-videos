@@ -26,7 +26,7 @@ drop policy if exists ad_placements_admin_all on public.ad_placements;
 create policy ad_placements_admin_all on public.ad_placements for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists ad_placements_public_read on public.ad_placements;
 create policy ad_placements_public_read on public.ad_placements for select to anon, authenticated
-using (enabled = true and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now()));
+using (true);
 grant select on public.ad_placements to anon, authenticated;
 grant insert, update, delete on public.ad_placements to authenticated;
 
@@ -127,3 +127,38 @@ language sql stable security definer set search_path=public as $$
   limit greatest(1, least(coalesce(limit_count,24),60));
 $$;
 grant execute on function public.get_trending_videos(integer) to anon, authenticated;
+
+-- Aggregate A/B assignment and impression counts without storing visitor identifiers.
+create table if not exists public.ad_experiment_daily (
+  experiment_id uuid not null references public.ad_experiments(id) on delete cascade,
+  report_date date not null default current_date,
+  variant text not null check (variant in ('A','B')),
+  assignments bigint not null default 0,
+  impressions bigint not null default 0,
+  primary key(experiment_id, report_date, variant)
+);
+alter table public.ad_experiment_daily enable row level security;
+drop policy if exists ad_experiment_daily_admin_read on public.ad_experiment_daily;
+create policy ad_experiment_daily_admin_read on public.ad_experiment_daily for select to authenticated using (public.is_admin());
+grant select on public.ad_experiment_daily to authenticated;
+
+create or replace function public.record_ad_experiment_event(experiment_uuid uuid, variant_key text, event_key text)
+returns void language plpgsql security definer set search_path=public as $$
+begin
+  if variant_key not in ('A','B') or event_key not in ('assignment','impression') then return; end if;
+  if not exists(select 1 from public.ad_experiments e where e.id=experiment_uuid and e.is_active=true
+    and e.starts_at<=now() and (e.ends_at is null or e.ends_at>now())) then return; end if;
+  insert into public.ad_experiment_daily(experiment_id,report_date,variant,assignments,impressions)
+  values(experiment_uuid,current_date,variant_key,
+    case when event_key='assignment' then 1 else 0 end,
+    case when event_key='impression' then 1 else 0 end)
+  on conflict(experiment_id,report_date,variant) do update set
+    assignments=public.ad_experiment_daily.assignments+excluded.assignments,
+    impressions=public.ad_experiment_daily.impressions+excluded.impressions;
+end $$;
+revoke all on function public.record_ad_experiment_event(uuid,text,text) from public;
+grant execute on function public.record_ad_experiment_event(uuid,text,text) to anon,authenticated;
+
+insert into public.website_settings(setting_key,setting_value)
+values('ad_global_enabled','true')
+on conflict(setting_key) do nothing;
