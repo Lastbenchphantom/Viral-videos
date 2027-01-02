@@ -63,7 +63,7 @@ create table if not exists public.ad_revenue_daily (
   clicks bigint not null default 0 check (clicks >= 0),
   revenue numeric(14,6) not null default 0 check (revenue >= 0),
   currency text not null default 'USD',
-  source text not null check (source in ('adsterra_csv','manual','estimate')),
+  source text not null check (source in ('adsterra_csv','adsterra_api','manual','estimate')),
   created_at timestamptz not null default now(),
   unique(report_date, placement_key, country_code, device, source)
 );
