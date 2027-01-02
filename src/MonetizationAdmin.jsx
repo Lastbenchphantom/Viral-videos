@@ -11,6 +11,7 @@ function parseCsv(text){
 }
 const get=(o,keys)=>{for(const k of keys)if(o[k]!==undefined&&o[k]!=='')return o[k];return ''}
 const number=v=>Math.max(0,Number(String(v||0).replace(/[$,\s]/g,''))||0)
+const deviceType=v=>{const s=String(v||'').toLowerCase();if(/tablet|ipad/.test(s))return 'tablet';if(/mobile|phone|android|iphone|ios/.test(s))return 'mobile';if(/desktop|windows|mac|linux|pc/.test(s))return 'desktop';return 'all'}
 
 export default function MonetizationAdmin({mode}){
  const [ads,setAds]=useState([]),[experiments,setExperiments]=useState([]),[expStats,setExpStats]=useState([])
