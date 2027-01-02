@@ -14,8 +14,7 @@ export async function onRequestGet({request,env}) {
   const params=new URL(request.url).searchParams,action=params.get('action')||'stats';
   const upstreamHeaders={'X-API-Key':token,'Accept':'application/json'};
   if(action==='domains'){
-    const response=await fetch('https://api3.adsterratools.com/publisher/domains.json',{headers:upstreamHeaders});
-    const data=await response.json().catch(()=>null);
+    let response,data;try{response=await fetch('https://api3.adsterratools.com/publisher/domains.json',{headers:upstreamHeaders});data=await response.json().catch(()=>null)}catch{return json({error:'Could not reach the Adsterra Publisher API.'},502)}
     if(!response.ok)return json({error:'Adsterra domains request failed.',provider_status:response.status},502);
     return json({data});
   }
@@ -29,8 +28,7 @@ export async function onRequestGet({request,env}) {
     if(!['date','placement','placement_sub_id','country','device','os','browser'].includes(group))return json({error:'Unsupported report grouping.'},400);
     url.searchParams.append('group_by[]',group);
   }
-  const response=await fetch(url.toString(),{headers:upstreamHeaders});
-  const data=await response.json().catch(()=>null);
+  let response,data;try{response=await fetch(url.toString(),{headers:upstreamHeaders});data=await response.json().catch(()=>null)}catch{return json({error:'Could not reach the Adsterra Publisher API.'},502)}
   if(!response.ok)return json({error:'Adsterra statistics request failed.',provider_status:response.status,provider_message:typeof data?.message==='string'?data.message:undefined},502);
   return json({data,source:'Adsterra Publisher API',start_date:start,finish_date:finish,domain});
 }
