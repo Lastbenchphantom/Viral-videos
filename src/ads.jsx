@@ -1,27 +1,22 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
+import {db} from './lib'
 const H='https://carwheelcn.com'
-// A different origin from the site, so ad code cannot read the admin login. Deployed from the "ads" branch.
 const AD_PAGE='https://ads.jhalak-5y8.pages.dev/ad.html'
 const unit=(name,width,height)=>({name,width,height})
 const native=unit('native','100%',340),b320=unit('320x50',320,50),b300=unit('300x250',300,250)
-// [phone, wider screens]
-const slots={
- header:[b320,unit('728x90',728,90)],
- homepage:[native,native],
- 'below-title':[b320,unit('468x60',468,60)],
- 'below-video':[b300,b300],'article-middle':[b300,b300],
- 'below-description':[native,native],
- 'sidebar-tall':[null,unit('160x600',160,600)],
- 'sidebar-short':[null,unit('160x300',160,300)]}
+const slots={header:[b320,unit('728x90',728,90)],homepage:[native,native],'below-title':[b320,unit('468x60',468,60)],'below-video':[b300,b300],'article-middle':[b300,b300],'below-description':[native,native],'sidebar-tall':[null,unit('160x600',160,600)],'sidebar-short':[null,unit('160x300',160,300)]}
 export const smartlink='https://apiguinee.org/4/d1b8cb4d9a7db95a015d73b4b29ed543'
-export function AdSlot({placement}){
- const [wide]=useState(()=>matchMedia(placement.startsWith('sidebar')?'(min-width:1024px)':'(min-width:768px)').matches)
- const ad=slots[placement]?.[wide?1:0]
- if(!ad)return null
- // No top-navigation permission, so a banner cannot redirect the page
- return <aside className="my-6 text-center"><small className="block opacity-60">Advertisement</small><iframe title="Advertisement" scrolling="no" className="mx-auto max-w-full border-0" width={ad.width} height={ad.height} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src={`${AD_PAGE}?u=${ad.name}`}/></aside>}
-// Social Bar and Popunder run on the page itself, so they are skipped for a signed-in admin
-export function loadPageAds(){
- if(window.pageAds||Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))return
- window.pageAds=true
- for(const src of [H+'/14/ee7ea379d060d61c5e277125262ee62b','https://sufae.com/1/aea0d3f64e8c2bcf97c78c0518cc7f13']){const s=document.createElement('script');s.src=src;s.async=true;s.dataset.cfasync='false';document.body.append(s)}}
+const device=()=>{const w=window.innerWidth;return w<768?'mobile':w<1024?'tablet':'desktop'}
+const pageType=()=>{const p=location.pathname;if(p==='/')return 'home';if(p.startsWith('/video/'))return 'article';if(p.startsWith('/watch/'))return 'video';return 'page'}
+const fallback=placement=>{const wide=matchMedia(placement.startsWith('sidebar')?'(min-width:1024px)':'(min-width:768px)').matches;return slots[placement]?.[wide?1:0]}
+const countKey=k=>'jhalak-ad-count-'+k,lastKey=k=>'jhalak-ad-last-'+k
+function allowFrequency(p){try{const count=Number(sessionStorage.getItem(countKey(p.placement_key))||0),last=Number(sessionStorage.getItem(lastKey(p.placement_key))||0);if(count>=Number(p.max_impressions_per_session??3))return false;if(Date.now()-last<Number(p.min_interval_seconds||0)*1000)return false;sessionStorage.setItem(countKey(p.placement_key),String(count+1));sessionStorage.setItem(lastKey(p.placement_key),String(Date.now()));return true}catch{return true}}
+function chooseVariant(experiment){try{const id='jhalak-session-id',sid=sessionStorage.getItem(id)||crypto.randomUUID();sessionStorage.setItem(id,sid);const key='jhalak-experiment-'+experiment.id,old=sessionStorage.getItem(key);if(old)return old;let h=0;for(const c of experiment.id+sid)h=(h*31+c.charCodeAt(0))>>>0;const variant=(h%100)<Number(experiment.traffic_percent||0)?'B':'A';sessionStorage.setItem(key,variant);db.rpc('record_ad_experiment_event',{experiment_uuid:experiment.id,variant_key:variant,event_key:'assignment'}).then(()=>{});return variant}catch{return 'A'}}
+export function AdSlot({placement}){const [state,setState]=useState({loading:true,config:null,hidden:false})
+ useEffect(()=>{let active=true;(async()=>{try{const [p,g,s]=await Promise.all([db.from('ad_placements').select('*').eq('placement_key',placement).maybeSingle(),fetch('/api/geo').then(r=>r.ok?r.json():{country:'XX'}).catch(()=>({country:'XX'})),db.from('website_settings').select('setting_value').eq('setting_key','ad_global_enabled').maybeSingle()]);if(!active)return;if(s.data?.setting_value==='false'){setState({loading:false,hidden:true});return}if(!p.data){setState({loading:false,config:null,hidden:false});return}const x=p.data,kind=device(),type=pageType(),country=(g.country||'XX').toUpperCase();if(!x.enabled||!(x.target_pages||['all']).some(t=>t==='all'||t===type)||(x.device_target!=='all'&&x.device_target!==kind)||(x.country_target?.length&&!x.country_target.includes(country))||!allowFrequency(x)){setState({loading:false,hidden:true});return}let html=x.embed_html,experiment=null;const {data:ex}=await db.from('ad_experiments').select('*').eq('placement_key',placement).eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();if(ex){experiment=ex;html=chooseVariant(ex)==='B'?ex.variant_b:ex.variant_a;const once='jhalak-exp-impression-'+ex.id+'-'+sessionStorage.getItem('jhalak-experiment-'+ex.id);if(!sessionStorage.getItem(once)){sessionStorage.setItem(once,'1');db.rpc('record_ad_experiment_event',{experiment_uuid:ex.id,variant_key:sessionStorage.getItem('jhalak-experiment-'+ex.id),event_key:'impression'}).then(()=>{})}}setState({loading:false,config:{...x,embed_html:html},hidden:false})}catch{if(active)setState({loading:false,config:null,hidden:false})}})();return()=>{active=false}},[placement])
+ if(state.loading)return <aside className="my-6 min-h-[90px] text-center" aria-label="Advertisement loading"/>;
+ if(state.hidden)return null;
+ const x=state.config;
+ if(x){const height=x.format==='native'?340:x.format==='social-bar'?100:250;return <aside className="my-6 text-center"><small className="block opacity-60">Advertisement</small><iframe title={x.name||'Advertisement'} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" className="mx-auto block w-full max-w-full border-0" style={{height:height+'px'}} srcDoc={x.embed_html}/></aside>}
+ const ad=fallback(placement);if(!ad)return null;return <aside className="my-6 text-center"><small className="block opacity-60">Advertisement</small><iframe title="Advertisement" scrolling="no" className="mx-auto max-w-full border-0" width={ad.width} height={ad.height} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src={AD_PAGE+'?u='+ad.name}/></aside>}
+export async function loadPageAds(){if(window.pageAds||Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))return;window.pageAds=true;try{const {data}=await db.from('website_settings').select('setting_value').eq('setting_key','ad_global_enabled').maybeSingle();if(data?.setting_value==='false')return}catch{return}for(const src of [H+'/14/ee7ea379d060d61c5e277125262ee62b','https://sufae.com/1/aea0d3f64e8c2bcf97c78c0518cc7f13']){const s=document.createElement('script');s.src=src;s.async=true;s.dataset.cfasync='false';document.body.append(s)}}
