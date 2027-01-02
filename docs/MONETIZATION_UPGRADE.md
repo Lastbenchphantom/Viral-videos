@@ -41,7 +41,7 @@ The API endpoint validates the Supabase session and checks `is_admin()` before c
 
 Create placement records using keys that correspond to existing public `AdSlot` anchors (for example `header`, `homepage`, `below-title`, `below-video`, `article-middle`, `below-description`, `sidebar-tall`, `sidebar-short`). Creating an arbitrary new key does not automatically create a new visual position; a matching `AdSlot` anchor must exist in the public React page. This avoids inserting unknown ads at arbitrary locations.
 
-Paste the Adsterra publisher embed code into the placement editor. The public site renders this content inside a sandboxed iframe. Some provider formats that require top-level page access may not work inside a sandboxed iframe; keep the existing page-level Social Bar/Popunder integration for those formats unless separately verified with Adsterra.
+Paste the Adsterra publisher embed code into the placement editor. The public site renders this content inside a sandboxed iframe. Some provider formats that require top-level page access may not work inside a sandboxed iframe; keep the existing page-level Social Bar/Popunder integration for those formats unless separately verified with Adsterra. The legacy page-level scripts are preserved and obey the emergency on/off switch, but they do not yet use the per-placement country/device rules or per-placement frequency counters.
 
 Country targeting relies on Cloudflare Pages Functions exposing `request.cf.country`. If the site is served outside Cloudflare or that value is unavailable, country-targeted placements are not shown.
 
@@ -51,7 +51,7 @@ Country targeting relies on Cloudflare Pages Functions exposing `request.cf.coun
 - Pageviews are article view events plus aggregated video views for the selected date range.
 - Page RPM uses imported CSV revenue divided by site pageviews. It is not an Adsterra-reported metric unless calculated independently from matching provider data.
 - Unique visitors and pages per session are not available because this upgrade does not introduce visitor fingerprinting or persistent visitor identifiers.
-- A/B reporting records aggregate assignments and iframe impressions. Clicks and variant-attributed revenue are not measured by the current implementation; do not treat assignment/impression counts as conversion results or statistical significance.
+- A/B reporting records aggregate assignments and iframe impressions. Clicks and variant-attributed revenue are not measured by the current implementation; do not treat assignment/impression counts as conversion results or statistical significance. The live Publisher API panel summarizes the common `impressions`, `clicks`, and `revenue` fields when the API response exposes rows in that shape and retains the raw response for inspection; CSV imports remain the reliable path into the date-filtered revenue table.
 - A/B assignment uses a first-party sessionStorage identifier only; no fingerprinting or cross-site identifier is created.
 
 ## Deployment and rollback
