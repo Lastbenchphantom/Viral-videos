@@ -1,17 +1,26 @@
-name: Build
+name: Build and test
 on:
   push:
-    branches: [main, feature/video-streaming-ad-gate]
+    branches: [main, feat/nextjs-public-vite-admin]
   pull_request:
     branches: [main]
 jobs:
-  build:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+          node-version: 22
+      - name: Install public website dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run migration smoke tests
+        run: npm test
+      - name: Build Next.js public website
+        run: npm run build
+      - name: Validate Cloudflare OpenNext bundle
+        run: npm run build:cloudflare
+      - name: Install admin CMS dependencies
+        run: npm install --prefix admin --no-audit --no-fund
+      - name: Build React + Vite admin CMS
+        run: npm run build --prefix admin
