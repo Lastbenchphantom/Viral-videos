@@ -1,4 +1,0 @@
-import ArticleCard from '../components/ArticleCard'
-import {getArticles} from '../lib/supabase'
-export const metadata={title:'Search stories'}
-export default async function SearchPage({searchParams}){const params=await searchParams,q=String(params.q||'').trim().slice(0,100);let items=[];if(q)try{items=await getArticles({search:q,limit:60})}catch{}return <section className="section"><span className="eyebrow">Discover</span><h1 className="page-title">Search stories</h1><form className="search-form"><input name="q" aria-label="Search stories" placeholder="Search stories…" defaultValue={q}/><button className="primary-button">Search</button></form><div className="cards">{items.map(a=><ArticleCard key={a.id} article={a}/>)}</div>{q&&!items.length&&<p className="empty">No stories matched “{q}”.</p>}</section>}
