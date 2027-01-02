@@ -106,7 +106,7 @@ grant execute on function public.add_video_view(uuid) to anon, authenticated;
 create or replace view public.public_videos with (security_invoker=true) as
 select v.id,v.title,v.slug,v.description,v.thumbnail_url,v.published_at,v.created_at,
        c.name as category_name,c.slug as category_slug,
-       v.category_id, v.view_count
+       v.category_id, v.view_count, v.updated_at
 from public.videos v left join public.categories c on c.id=v.category_id
 where v.status='published' and v.published_at is not null and v.published_at<=now();
 grant select on public.public_videos to anon, authenticated;
