@@ -1,3 +1,5 @@
+> **Superseded decision (2027-01-02):** The user chose to skip the Next.js migration. The public site remains React + Vite, the admin CMS remains React + Vite, and existing Supabase/Cloudflare deployments and public URLs stay unchanged. This document is retained only as historical planning context; do not execute its Next.js migration steps.
+
 # Jhalak monetization upgrade and public URL preservation plan
 
 ## Confirmed baseline
